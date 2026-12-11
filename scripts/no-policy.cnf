@@ -1,0 +1,7 @@
+# OpenSSL config for the "other machine" (attacker, rogue servers, test CA): no lexcipher
+# policy, and SHA-1 signatures allowed (RHEL's OpenSSL refuses them by default).
+openssl_conf = init
+[init]
+alg_section = algs
+[algs]
+rh-allow-sha1-signatures = yes

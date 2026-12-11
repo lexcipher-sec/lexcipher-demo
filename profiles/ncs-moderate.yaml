@@ -1,0 +1,138 @@
+# National Cryptographic Standards (NCS-1:2020), MODERATE level (128-bit security): RECOMMENDED.
+# The strict profile (ncs-moderate-strict) plus strong algorithms NCS-1 does not list at
+# MODERATE. Each addition is marked "Recommended" with its reason.
+# Source and method: https://lexcipher-sec.github.io/docs/profiles/ncs-moderate/
+schema_version: 1
+profile_id: ncs-moderate
+epoch: 1
+validity: { days: 90 }
+backend: default            # NCS-1 does not require FIPS 140
+min_openssl: "3.5"          # ML-KEM / ML-DSA and the hybrid TLS groups
+default_action: deny        # NCS-1 is a whitelist: what it does not list is not accepted
+standard_ref: "NCS-1:2020, MODERATE level (with recommended additions)"
+
+tls:
+  mode: enforce
+  min_protocol: TLSv1.2               # §4.2: TLS 1.2 and TLS 1.3 only
+  tls13_ciphersuites:
+    - TLS_AES_256_GCM_SHA384          # §4.2: "for both MODERATE and ADVANCED"
+    - TLS_AES_128_GCM_SHA256          # Recommended: the NCS-2:2025 draft adds it at MODERATE
+  tls12_ciphers:
+    - ECDHE-ECDSA-AES256-GCM-SHA384   # §4.2
+    - ECDHE-ECDSA-AES128-CCM          # §4.2
+    - ECDHE-ECDSA-AES128-CCM8         # §4.2
+    - DHE-RSA-AES128-CCM              # §4.2
+    - DHE-RSA-AES128-CCM8             # §4.2
+    - ECDHE-ECDSA-AES128-GCM-SHA256   # Recommended: NCS-2:2025 draft
+    - ECDHE-RSA-AES128-GCM-SHA256     # Recommended: NCS-2:2025 draft
+    - ECDHE-RSA-AES256-GCM-SHA384     # Recommended: NCS-2:2025 draft
+  groups:
+    - X25519MLKEM768                  # Recommended: hybrid post-quantum (NCS-2 draft)
+    - SecP256r1MLKEM768               # Recommended: hybrid post-quantum
+    - SecP384r1MLKEM1024              # Recommended: hybrid post-quantum
+    - x25519                          # §2.2 Curve25519, §3.6.2 ECDH
+    - secp256r1                       # §2.2 P-256
+    - secp384r1                       # §2.2 P-384
+    - brainpoolP256r1tls13            # §2.2
+    - brainpoolP384r1tls13            # §2.2
+    - secp521r1                       # Recommended: the ADVANCED curve
+    - brainpoolP512r1tls13            # Recommended: the ADVANCED curve
+    - x448                            # Recommended: the ADVANCED curve (Curve448)
+    - ffdhe3072                       # §2.2, §3.6.2: DH >= 3072
+    - ffdhe4096
+    - ffdhe6144
+    - ffdhe8192
+  signature_algorithms:
+    - ecdsa_secp384r1_sha384          # §3.8 ECDSA with §2.3 SHA2-384
+    - ecdsa_brainpoolP384r1tls13_sha384
+    - rsa_pss_rsae_sha384             # §3.8 RSA-PSS
+    - rsa_pss_pss_sha384
+    - ecdsa_secp256r1_sha256          # Recommended: SHA2-256 (NCS-2 draft); P-256 needs it in TLS 1.3
+    - ecdsa_brainpoolP256r1tls13_sha256
+    - rsa_pss_rsae_sha256             # Recommended: SHA2-256
+    - rsa_pss_pss_sha256
+    - rsa_pss_rsae_sha512             # Recommended: SHA2-512
+    - rsa_pss_pss_sha512
+    - ecdsa_secp521r1_sha512          # Recommended: the ADVANCED curve
+    - ecdsa_brainpoolP512r1tls13_sha512
+    - ed25519                         # Recommended: EdDSA (NCS-2 draft)
+    - ed448                           # Recommended: EdDSA (NCS-2 draft)
+    - rsa_pkcs1_sha384                # Recommended (compatibility): verify CA certificate chains only
+    - rsa_pkcs1_sha256                # Recommended (compatibility): verify CA certificate chains only
+
+x509:
+  chain_signature:
+    digests: [SHA2-256, SHA2-384, SHA2-512, SHA2-512/256, SHA3-256, SHA3-384, SHA3-512]
+    mode: enforce
+    control: "NCS-1 §5: certificates per RFC 5280, signed with SHA-2 or SHA-3"
+
+crypto:
+  algorithms:
+    digests:
+      allow: [SHA2-384, SHA2-512/256, SHA3-256, SHA3-384, SHAKE-128, SHAKE-256,   # §2.3
+              SHA2-256, SHA2-512,                     # §5 certificates; Recommended for all uses
+              SHA3-512, KECCAK-KMAC-128, KECCAK-KMAC-256]                         # Recommended
+    ciphers:
+      allow: ['AES-*-CTR', 'AES-*-CBC', 'AES-*-CBC-CTS', 'AES-*-OFB', 'AES-*-CFB', 'AES-*-CFB1',
+              'AES-*-CFB8', 'AES-*-XTS', 'AES-*-GCM', 'AES-*-CCM', 'AES-*-WRAP', 'AES-*-WRAP-PAD',
+              'AES-*-WRAP-INV', 'AES-*-WRAP-PAD-INV',
+              'CAMELLIA-*-CTR', 'CAMELLIA-*-CBC', 'CAMELLIA-*-CBC-CTS', 'CAMELLIA-*-OFB',
+              'CAMELLIA-*-CFB', 'CAMELLIA-*-CFB1', 'CAMELLIA-*-CFB8',
+              ChaCha20-Poly1305]
+      # 128 and 192: §2.1, §3.1, §3.3, §3.4. 256: Recommended (the ADVANCED key size).
+      # ChaCha20-Poly1305: Recommended (256-bit key AEAD, RFC 8439; SSH and TLS clients use it).
+    macs:      { allow: [HMAC, CMAC,                        # §3.2
+                         GMAC, KMAC-128, KMAC-256] }        # Recommended: NCS-2 draft
+    kdfs:      { allow: [HKDF, HKDF-SHA256, HKDF-SHA384, HKDF-SHA512, TLS13-KDF, TLS1-PRF,
+                         X963KDF, SSKDF, KBKDF, SSHKDF,                         # §3.5, §4.2, §4.4
+                         PBKDF2,       # Recommended: encrypted private keys (PKCS #8, SP 800-132)
+                         ARGON2ID] }   # Recommended: password hashing (RFC 9106)
+    rand:      { allow: [CTR-DRBG, HASH-DRBG, HMAC-DRBG, SEED-SRC, JITTER] }   # no NCS-1 list; needed
+    keymgmt:   { allow: [RSA, RSA-PSS, EC, DH, X25519, HKDF, TLS1-PRF, HMAC, CMAC,
+                         X448, ED25519, ED448,                                  # Recommended
+                         ML-KEM-512, ML-KEM-768, ML-KEM-1024,                   # Recommended: NCS-2 draft
+                         ML-DSA-44, ML-DSA-65, ML-DSA-87,                       # Recommended: NCS-2 draft
+                         SLH-DSA-SHA2-128s, SLH-DSA-SHAKE-128f,                 # Recommended: NCS-2 draft
+                         SLH-DSA-SHA2-192s, SLH-DSA-SHAKE-192f,
+                         X25519MLKEM768, SecP256r1MLKEM768, SecP384r1MLKEM1024] }
+    key_exchange: { allow: [ECDH, X25519, DH, HKDF, TLS1-PRF, X448] }
+    signatures:
+      allow: [RSA, RSA-SHA2-256, RSA-SHA2-384, RSA-SHA2-512, RSA-SHA2-512/256,
+              RSA-SHA3-256, RSA-SHA3-384, RSA-SHA3-512,
+              ECDSA, ECDSA-SHA2-256, ECDSA-SHA2-384, ECDSA-SHA2-512,
+              ECDSA-SHA3-256, ECDSA-SHA3-384, ECDSA-SHA3-512,
+              ED25519, ED448, ML-DSA-44, ML-DSA-65, ML-DSA-87,
+              SLH-DSA-SHA2-128s, SLH-DSA-SHAKE-128f, SLH-DSA-SHA2-192s, SLH-DSA-SHAKE-192f,
+              HMAC, CMAC]
+    asym_ciphers: { allow: [RSA] }
+    kem:       { allow: [ML-KEM-512, ML-KEM-768, ML-KEM-1024, X25519MLKEM768, SecP256r1MLKEM768, SecP384r1MLKEM1024] }
+
+  rsa:
+    keygen: { min_bits: 3072, max_bits: 16384, min_e: 65539, mode: enforce,
+              control: "NCS-1 §2.2: RSA >= 3072 bits, e > 65537 (strictly greater)" }
+    sign:   { min_bits: 3072, paddings: [pss],
+              digests: [SHA2-256, SHA2-384, SHA2-512, SHA2-512/256, SHA3-256, SHA3-384, SHA3-512],
+              mode: enforce, control: "NCS-1 §3.8: RSA-PSS with a 3072-bit modulus" }
+    verify: { min_bits: 3072, max_bits: 16384, paddings: [pss], mode: audit,
+              control: "NCS-1 §3.8; audit: public CA chains still use PKCS #1 v1.5 and RSA-2048" }
+    asym_cipher: { min_bits: 3072, paddings: [oaep], mode: enforce,
+                   control: "NCS-1 §3.7 RSA-OAEP; §3.6.2 RSA key establishment >= 3072" }
+  ec:
+    keygen:  { curves: [P-256, P-384, brainpoolP256r1, brainpoolP384r1, P-521, brainpoolP512r1],
+               mode: enforce, control: "NCS-1 §2.2; P-521, brainpoolP512r1 Recommended" }
+    sign:    { curves: [P-256, P-384, brainpoolP256r1, brainpoolP384r1, P-521, brainpoolP512r1],
+               mode: enforce, control: "NCS-1 §3.8 ECDSA" }
+    verify:  { curves: [P-256, P-384, brainpoolP256r1, brainpoolP384r1, P-521, brainpoolP512r1],
+               mode: enforce, control: "NCS-1 §3.8; §5 certificates" }
+    keyexch: { curves: [P-256, P-384, brainpoolP256r1, brainpoolP384r1, P-521, brainpoolP512r1],
+               mode: enforce, control: "NCS-1 §3.6.2 ECDH" }
+  dh:
+    keygen:  { min_bits: 3072, max_bits: 8192, mode: enforce, control: "NCS-1 §2.2: DH >= 3072" }
+    keyexch: { min_bits: 3072, max_bits: 8192, mode: enforce, control: "NCS-1 §3.6.2: DH >= 3072" }
+  pbkdf2: { min_iterations: 600000, min_salt_len: 16, digests: [SHA2-256, SHA2-384, SHA2-512],
+            mode: enforce, control: "Recommended (not in NCS-1): encrypted private keys" }
+  hmac:   { min_digest_bits: 256, min_key_len: 16, mode: enforce,
+            control: "NCS-1 §3.2: HMAC with §2.3 hashes" }
+
+audit:
+  enabled: true
