@@ -1,6 +1,6 @@
 # Demo image: AlmaLinux 10 (OpenSSL 3.5), Python 3, Node.js, and lexcipher-openssl built from
 # source with a throwaway DEMO signing key. Never use this key or image in production.
-FROM docker.io/library/almalinux:10 AS build
+FROM docker.io/library/almalinux:10@sha256:ccf217024b3d5e268cc208d1edb384a1edee6359370cf6ea1ecbc42254e57375 AS build
 RUN dnf -y -q install gcc openssl openssl-devel pkgconf-pkg-config git binutils \
  && curl -sSf https://sh.rustup.rs | sh -s -- -y -q --profile minimal
 ENV PATH=/root/.cargo/bin:$PATH
@@ -15,7 +15,7 @@ RUN openssl genpkey -algorithm EC -pkeyopt ec_paramgen_curve:P-384 -out /demo-si
  && target/release/lexcipherctl anchor /demo-signing.pem > /anchor.hex \
  && LEXCIPHER_TRUST_ANCHORS=/anchor.hex cargo build --release -q -p lexcipher-provider
 
-FROM docker.io/library/almalinux:10
+FROM docker.io/library/almalinux:10@sha256:ccf217024b3d5e268cc208d1edb384a1edee6359370cf6ea1ecbc42254e57375
 RUN dnf -y -q install epel-release \
  && dnf -y -q install python3 python3-pyOpenSSL nodejs openssl nmap procps-ng \
  && dnf clean all
