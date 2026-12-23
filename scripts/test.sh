@@ -11,14 +11,19 @@ trap 'kill $(jobs -p) 2>/dev/null' EXIT
 wait_port() { for _ in $(seq 50); do (exec 3<>/dev/tcp/127.0.0.1/$1) 2>/dev/null && return; sleep 0.2; done; }
 wait_port 8443; [ "$profile" = ncs-moderate ] && wait_port 8444
 
-# Python client: the standard ssl module on MODERATE; pyOpenSSL on ADVANCED (see README:
-# the ssl module needs SHA-256 to check any certificate). Node: MODERATE only.
+# Python clients. On ADVANCED both are refused (see README): the ssl module hashes every
+# certificate key with SHA-256, and pyOpenSSL's cryptography activates `default`, which
+# lexcipher-openssl >= 0.4.0 no longer lets serve the denied SHA-256. Node: MODERATE only.
 pyc="python3 $d/python/client.py"; ports="8443 8444"
-if [ "$profile" = ncs-advanced ]; then pyc="python3 $d/python/client_pyopenssl.py"; ports=8443; fi
+# ADVANCED has no Python client under the policy: the rogue-server checks use openssl s_client
+# (positive control below), so a refusal there means the rogue server, not the client.
+if [ "$profile" = ncs-advanced ]; then ports=8443; fi
+sc() { echo "openssl s_client -brief -verify_return_error -CAfile $c/ca.pem -connect localhost:$1 </dev/null"; }
 
 # what | command | expected on moderate | expected on advanced
 rows=(
-  "python -> python server|$pyc localhost 8443 $c/ca.pem|ok|ok"
+  "openssl s_client -> python server|$(sc 8443)|ok|ok"
+  "python pyOpenSSL -> python server|python3 $d/python/client_pyopenssl.py localhost 8443 $c/ca.pem|ok|refused"
   "python ssl module -> python server|python3 $d/python/client.py localhost 8443 $c/ca.pem|ok|refused"
 )
 [ "$profile" = ncs-moderate ] && rows+=(
@@ -55,7 +60,8 @@ for rogue in rsa2048 sha1-cert cbc-only tls1.1-only; do
   rpid=$!; wait_port 9443
   m=refused; [ $rogue = rsa2048 ] && m=ok   # moderate: RSA verify is audit, not enforce
   exp=$m; [ "$profile" = ncs-advanced ] && exp=refused
-  check "python -> rogue $rogue" "$pyc localhost 9443 $c/ca.pem" "$exp"
+  if [ "$profile" = ncs-advanced ]; then rc="$(sc 9443)"; else rc="$pyc localhost 9443 $c/ca.pem"; fi
+  check "client -> rogue $rogue" "$rc" "$exp"
   [ "$profile" = ncs-moderate ] && check "node   -> rogue $rogue" "node $d/node/client.js localhost 9443 $c/ca.pem" "$exp"
   kill $rpid 2>/dev/null; wait $rpid 2>/dev/null
 done
