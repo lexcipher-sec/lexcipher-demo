@@ -5,7 +5,7 @@ RUN dnf -y -q install gcc openssl openssl-devel pkgconf-pkg-config git binutils 
  && curl -sSf https://sh.rustup.rs | sh -s -- -y -q --profile minimal
 ENV PATH=/root/.cargo/bin:$PATH
 # Branch, tag or commit of lexcipher-openssl to build.
-ARG LEXCIPHER_REF=main
+ARG LEXCIPHER_REF=v0.4.0
 RUN git clone -q https://github.com/lexcipher-sec/lexcipher-openssl /src \
  && git -C /src checkout -q "$LEXCIPHER_REF"
 WORKDIR /src
